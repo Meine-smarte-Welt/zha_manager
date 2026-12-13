@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "ZHA Manager instellen",
-        "description": "ZHA Manager gebruikt je bestaande ZHA-integratie. Bevestig om het in te stellen.",
+        "description": "ZHA Manager gebruikt je bestaande ZHA-integratie. Bevestig om het in te stellen.\n\nBevalt de integratie? Abonneer je op het kanaal: {abo_url} · Steunen: {linktree_url}",
         "data": {
           "zha_entry_id": "ZHA-item"
         }
       },
       "reconfigure": {
         "title": "ZHA-item kiezen",
-        "description": "Kies welk ZHA-item ZHA Manager moet beheren.",
+        "description": "Kies welk ZHA-item ZHA Manager moet beheren.\n\nBevalt de integratie? Abonneer je op het kanaal: {abo_url} · Steunen: {linktree_url}",
         "data": {
           "zha_entry_id": "ZHA-item"
         }
@@ -26,26 +26,23 @@
     "step": {
       "init": {
         "title": "ZHA Manager – Opties",
-        "description": "Geïnstalleerde versie: {version} · Nieuwste versie: {update_info}",
+        "description": "Geïnstalleerde versie: {version} · Nieuwste versie: {update_info}\n\nBevalt de integratie? Abonneer je op het kanaal: {abo_url} · Steunen: {linktree_url}",
         "data": {
           "battery_low": "Drempel “batterij laag”",
           "battery_critical": "Drempel “batterij kritiek”",
           "offline_delay": "Vertraging tot “offline”",
-          "events_enabled": "Gebeurtenissen verzenden",
-          "experimental_enabled": "Experimentele functies tonen"
+          "events_enabled": "Gebeurtenissen verzenden"
         },
         "data_description": {
           "battery_low": "Vanaf deze waarde geldt de batterij als laag.",
           "battery_critical": "Vanaf deze waarde geldt de batterij als kritiek. Hij mag niet boven de drempel “laag” liggen.",
-          "offline_delay": "Seconden dat een apparaat onbereikbaar moet zijn voordat het als offline geldt. 0 = direct als ZHA het als niet beschikbaar meldt.",
-          "experimental_enabled": "Toont niet-geteste functies. Ze zijn afzonderlijk in te schakelen en staan standaard uit."
+          "offline_delay": "Seconden dat een apparaat onbereikbaar moet zijn voordat het als offline geldt. 0 = direct als ZHA het als niet beschikbaar meldt."
         }
       },
       "experimental": {
         "title": "Experimentele functies",
-        "description": "Deze functies zijn niet getest. Ze wijzigen apparaten of lezen interne ZHA-gegevens. Schakel alleen in wat je wilt testen.",
+        "description": "Deze functies zijn niet getest, maar altijd actief en in de kaart gemarkeerd met “Experimenteel”. Ze wijzigen apparaten of lezen interne ZHA-gegevens.",
         "data": {
-          "experimental_features": "Actieve functies",
           "nc_enabled": "Meldingen naar het Notification Center sturen",
           "nc_types": "Te verzenden meldingstypen"
         }
@@ -97,16 +94,6 @@
     }
   },
   "selector": {
-    "experimental_features": {
-      "options": {
-        "device_rename": "Apparaten hernoemen",
-        "device_remove": "Apparaten verwijderen",
-        "permit_join": "Nieuwe apparaten koppelen",
-        "firmware_update": "Firmware-updates zoeken en installeren",
-        "gateway_details": "Extra gegevens uit ZHA (signaal, laatst gezien, apparaattype)",
-        "groups_view": "Groepen tonen"
-      }
-    },
     "nc_types": {
       "options": {
         "battery_critical": "Batterij kritiek",

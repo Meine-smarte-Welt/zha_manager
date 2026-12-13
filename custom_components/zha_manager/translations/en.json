@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Set up ZHA Manager",
-        "description": "ZHA Manager uses your existing ZHA integration. Confirm to set it up.",
+        "description": "ZHA Manager uses your existing ZHA integration. Confirm to set it up.\n\nLike this integration? Subscribe to the channel: {abo_url} · Support: {linktree_url}",
         "data": {
           "zha_entry_id": "ZHA entry"
         }
       },
       "reconfigure": {
         "title": "Choose ZHA entry",
-        "description": "Choose which ZHA entry ZHA Manager should manage.",
+        "description": "Choose which ZHA entry ZHA Manager should manage.\n\nLike this integration? Subscribe to the channel: {abo_url} · Support: {linktree_url}",
         "data": {
           "zha_entry_id": "ZHA entry"
         }
@@ -26,26 +26,23 @@
     "step": {
       "init": {
         "title": "ZHA Manager – Options",
-        "description": "Installed version: {version} · Latest version: {update_info}",
+        "description": "Installed version: {version} · Latest version: {update_info}\n\nLike this integration? Subscribe to the channel: {abo_url} · Support: {linktree_url}",
         "data": {
           "battery_low": "Threshold “battery low”",
           "battery_critical": "Threshold “battery critical”",
           "offline_delay": "Delay until “offline”",
-          "events_enabled": "Send events",
-          "experimental_enabled": "Show experimental features"
+          "events_enabled": "Send events"
         },
         "data_description": {
           "battery_low": "From this value on the battery counts as low.",
           "battery_critical": "From this value on the battery counts as critical. It must not be above the “low” threshold.",
-          "offline_delay": "Seconds a device must be unreachable before it counts as offline. 0 = immediately when ZHA reports it as unavailable.",
-          "experimental_enabled": "Shows untested features. They can be switched on one by one and are off by default."
+          "offline_delay": "Seconds a device must be unreachable before it counts as offline. 0 = immediately when ZHA reports it as unavailable."
         }
       },
       "experimental": {
         "title": "Experimental features",
-        "description": "These features are untested. They change devices or read internal ZHA data. Only switch on what you want to test.",
+        "description": "These features are untested, but always active and marked “Experimental” in the card. They change devices or read internal ZHA data.",
         "data": {
-          "experimental_features": "Active features",
           "nc_enabled": "Send messages to the Notification Center",
           "nc_types": "Message types to send"
         }
@@ -97,16 +94,6 @@
     }
   },
   "selector": {
-    "experimental_features": {
-      "options": {
-        "device_rename": "Rename devices",
-        "device_remove": "Remove devices",
-        "permit_join": "Pair new devices",
-        "firmware_update": "Check and install firmware updates",
-        "gateway_details": "Extra data from ZHA (signal, last seen, device type)",
-        "groups_view": "Show groups"
-      }
-    },
     "nc_types": {
       "options": {
         "battery_critical": "Battery critical",

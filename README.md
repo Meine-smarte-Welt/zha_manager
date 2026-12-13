@@ -1,5 +1,12 @@
 🇩🇪 Deutsch · [🇬🇧 English](README.en.md) · [🇳🇱 Nederlands](README.nl.md) · [🇫🇷 Français](README.fr.md) · [🇪🇸 Español](README.es.md)
 
+[![YouTube abonnieren](https://img.shields.io/badge/YouTube-Abonnieren-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1)
+[![Facebook](https://img.shields.io/badge/Facebook-Folgen-1877F2?logo=facebook&logoColor=white)](https://www.facebook.com/meinesmartewelt)
+[![Instagram](https://img.shields.io/badge/Instagram-Folgen-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/meinesmartewelt)
+[![TikTok](https://img.shields.io/badge/TikTok-Folgen-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@meinesmartewelt)
+[![Blog](https://img.shields.io/badge/Blog-Lesen-3b6642)](https://meinesmartewelt.de)
+[![Unterstützen](https://img.shields.io/badge/Unterst%C3%BCtzen-Linktree-ed8c2a)](https://meinesmartewelt.de/linktree)
+
 # ZHA Manager
 
 Verwaltung der Zigbee-Geräte von ZHA in Home Assistant – als Integration mit eigener Lovelace-Karte. Gleicher Aufbau wie der Matter Manager und der Zigbee2MQTT Manager.
@@ -8,7 +15,7 @@ Experimentelle Funktionen: [EXPERIMENTELL.md](EXPERIMENTELL.md)
 
 ## Status dieser Version
 
-**Version 0.0.1 ist die erste Version und noch nicht an echter Zigbee-Hardware oder einer echten ZHA-Installation geprüft.** Getestet wurde gegen Home Assistant 2026.2.3 mit einem simulierten ZHA-Eintrag (25 automatische Tests) und die Karte mit Testdaten in einer simulierten Browserumgebung. Details unter „Bekannte Einschränkungen“ und in [EXPERIMENTELL.md](EXPERIMENTELL.md).
+**Version 0.0.2 ist noch nicht an echter Zigbee-Hardware oder einer echten ZHA-Installation geprüft.** Getestet wurde gegen Home Assistant 2026.2.3 mit einem simulierten ZHA-Eintrag (25 automatische Tests) und die Karte mit Testdaten in einer simulierten Browserumgebung. Details unter „Bekannte Einschränkungen“ und in [EXPERIMENTELL.md](EXPERIMENTELL.md).
 
 ## Funktionsumfang
 
@@ -20,7 +27,7 @@ Grundfunktionen (nur lesend, immer sichtbar):
 - **Einstellungen (Zahnrad):** App-Version mit Update-Hinweis, Verbindungsstatus, Optionen, Ereignisprotokoll seit Start.
 - **Sensoren und Ereignisse** für Automationen (siehe unten).
 
-Experimentelle Funktionen (ungeprüft, standardmäßig **ausgeblendet**, siehe Abschnitt „Experimentelle Funktionen“): Gerät umbenennen, Gerät entfernen, Geräte anlernen (Permit Join), Firmware-Update starten bzw. Updates neu prüfen, Gateway-Details (LQI, RSSI, zuletzt gesehen, Gerätetyp, Stromquelle), Gruppen-Ansicht, Anbindung an das Notification Center.
+Experimentelle Funktionen (ungeprüft, aber **immer aktiv** und mit dem Badge „Experimentell“ gekennzeichnet, siehe Abschnitt „Experimentelle Funktionen“): Gerät umbenennen, Gerät entfernen, Geräte anlernen (Permit Join), Firmware-Update starten bzw. Updates neu prüfen, Gateway-Details (LQI, RSSI, zuletzt gesehen, Gerätetyp, Stromquelle), Gruppen-Ansicht, Anbindung an das Notification Center.
 
 ## Voraussetzungen
 
@@ -58,7 +65,7 @@ show_search: true
 read_only: false
 ```
 
-Kategorien (je einzeln ein-/ausschaltbar über `show_<kategorie>`): `devices`, `battery`, `updates`, `groups` (nur mit der experimentellen Funktion „Gruppen-Ansicht“), `bridge` (Zahnrad). Weitere Schlüssel: `title`, `show_title`, `default_tab`, `max_rows`, `zoom`, `show_stats`, `show_search`, `show_filter_bar`, `default_sort`, `show_col_battery`, `show_col_signal`, `show_col_firmware`, `show_col_area`, `read_only`, `show_experimental`, `color_*`. Alle Einstellungen gibt es auch im grafischen Editor.
+Kategorien (je einzeln ein-/ausschaltbar über `show_<kategorie>`): `devices`, `battery`, `updates`, `groups` (experimentelle Funktion „Gruppen-Ansicht“), `bridge` (Zahnrad). Weitere Schlüssel: `title`, `show_title`, `default_tab`, `max_rows`, `zoom`, `show_stats`, `show_search`, `show_filter_bar`, `default_sort`, `show_col_battery`, `show_col_signal`, `show_col_firmware`, `show_col_area`, `read_only`, `show_experimental`, `color_*`. Alle Einstellungen gibt es auch im grafischen Editor.
 
 `read_only: true` blendet alle Bedienelemente zum Ändern aus. Schreibende Aktionen sind ohnehin nur für Administratoren möglich.
 
@@ -122,25 +129,33 @@ Einstellungen → Geräte & Dienste → ZHA Manager → Konfigurieren:
 | Schwelle „Batterie kritisch“ | 10 % | Muss kleiner oder gleich „niedrig“ sein (rot). |
 | Verzögerung bis „offline“ | 0 s | 0 = sofort, sobald das Gerät als nicht erreichbar gemeldet wird. |
 | Ereignisse senden | an | Schaltet die Ereignisse oben ein/aus. |
-| Experimentelle Funktionen anzeigen | aus | Hauptschalter, siehe nächster Abschnitt. |
 
 ## Experimentelle Funktionen
 
-- Alles, was nicht an echter Hardware bestätigt ist, gilt als **experimentell** und ist standardmäßig ausgeblendet und im Backend still (keine Aktionen, Ereignisse oder Meldungen).
-- Einschalten: Optionen → „Experimentelle Funktionen anzeigen“ → im zweiten Schritt einzelne Funktionen wählen (jede ist standardmäßig aus). In der Karte zusätzlich im Editor → „Experimentell“ → `show_experimental`.
+- Alles, was nicht an echter Hardware bestätigt ist, gilt als **experimentell**. Experimentelles ist **immer aktiv** und nur **gekennzeichnet**: Jede Funktion trägt in der Karte das Badge „Experimentell“ mit grünem Haken („funktioniert“) und rotem Kreuz („Problem“). Es gibt keinen Schalter zum Ausblenden (bis 0.0.1 gab es den Hauptschalter „Experimentelle Funktionen anzeigen“ und `show_experimental`; gespeicherte Werte werden ignoriert).
+- Nach einer Rückmeldung verschwindet das Badge dieser Funktion für die aktuelle Version. Im Zahnrad-Tab zeigt „Einstellungen“ die Liste aller experimentellen Funktionen sowie „Rückmeldung geben“, „Wunsch vorschlagen“ und „Meine smarte Welt“.
 - Welche Funktionen das sind und was jeweils zu prüfen ist, steht in [EXPERIMENTELL.md](EXPERIMENTELL.md).
 
 ### Notification Center
 
-Die Anbindung an das Notification Center (Schnittstelle Schema 1: Meldungsarten Batterie kritisch, Gerät offline, Batterie niedrig, Update verfügbar, Gerät hinzugefügt, Gerät entfernt) ist **experimentell** und nicht gegen ein echtes Notification Center getestet. Sie sendet nur, wenn der Hauptschalter **und** der eigene Schalter „Notification Center“ an sind (Standard: aus).
+Die Anbindung an das Notification Center (Schnittstelle Schema 1: Meldungsarten Batterie kritisch, Gerät offline, Batterie niedrig, Update verfügbar, Gerät hinzugefügt, Gerät entfernt) ist **experimentell** und nicht gegen ein echtes Notification Center getestet. Sie ist standardmäßig an und lässt sich in der Karte (Zahnrad-Tab, „Notification Center“) oder in den Optionen abschalten.
 
 ## Sicherheit
 
-- Schreibende Aktionen (Umbenennen, Entfernen, Anlernen, Updates installieren) sind nur für Administratoren möglich und nur mit eingeschalteter experimenteller Funktion.
+- Schreibende Aktionen (Umbenennen, Entfernen, Anlernen, Updates installieren) sind nur für Administratoren möglich; die zugehörigen Funktionen sind als experimentell gekennzeichnet.
 - Riskante Aktionen verlangen zwei Klicks in der Karte (keine Browser-Dialoge).
 - Eingaben werden im Backend geprüft (Länge, Typ, bekannte Geräte). Der Koordinator kann nicht entfernt werden.
 - Alle Texte in der Karte werden maskiert, Farbwerte laufen über eine Allowlist.
 - Der Diagnose-Download enthält keine Namen, Adressen, IDs oder Zugangsdaten. Release-Links werden nur angezeigt, wenn sie mit `https://github.com/` beginnen.
+
+## Rückmeldung und Datenschutz
+
+- Rückmeldungen gehen an `https://feedback.meinesmartewelt.de/`. Gesendet wird **nur nach Deinem Klick** auf „Senden“ bzw. „Absenden“.
+- Der grüne Haken sendet Projekt, Version, Funktionsschlüssel und die Home-Assistant-Version. Das Fenster zeigt vorher genau diese Angaben.
+- Rotes Kreuz, „Rückmeldung geben“ und „Wunsch vorschlagen“ öffnen die Seite in einem Fenster. **Das Popup lädt erst nach einem Klick die Seite auf feedback.meinesmartewelt.de.** Dort kannst Du Text und Bilder hinzufügen.
+- Es werden keine Namen, Entitäts-IDs, Adressen oder Protokolle automatisch mitgeschickt.
+- Ob Du zu einer Funktion schon eine Rückmeldung gegeben hast, merkt sich Home Assistant in Deinen Benutzerdaten (`frontend/user_data`, Schlüssel `zha_manager_feedback`), nur für die aktuelle Version.
+- Tickets und Hilfe: [meinesmartewelt.de/meine-tickets](https://meinesmartewelt.de/meine-tickets).
 
 ## Bekannte Einschränkungen
 
@@ -153,13 +168,14 @@ Die Anbindung an das Notification Center (Schnittstelle Schema 1: Meldungsarten 
 
 ## Fehlerbehebung
 
-- **Karte erscheint nicht:** Browser neu laden (Strg+F5). Im YAML-Modus die Ressource `/zha_manager_files/zha-manager-card.js?v=0.0.1` (Typ „module“) selbst eintragen.
+- **Karte erscheint nicht:** Browser neu laden (Strg+F5). Im YAML-Modus die Ressource `/zha_manager_files/zha-manager-card.js?v=0.0.2` (Typ „module“) selbst eintragen.
 - **„ZHA nicht eingerichtet“ bei der Einrichtung:** Zuerst die Integration ZHA einrichten.
 - **Alle Geräte ohne Status:** ZHA ist nicht geladen; der Status ist dann unbekannt, nicht „offline“.
 - **Fehler melden:** Diagnose-Download der Integration anhängen (anonymisiert) und ein Issue auf GitHub öffnen.
 
 ## Versionshistorie
 
+- **0.0.2** (2026-12-13): Experimentelles ist immer aktiv und nur gekennzeichnet (Badge „Experimentell“, keine Schalter mehr, gespeicherte Werte werden ignoriert), Rückmeldung an der Funktion, „Meine smarte Welt“, Hinweis mit Abo-Link in Einrichtung und Optionen, Release-Workflow. Das Notification Center ist jetzt standardmäßig an.
 - **0.0.1** (2026-11-08): Erste Version. Geräteliste, Batterie, Updates-Anzeige, Einstellungen, Sensoren, Ereignisse, fünf Sprachen; experimentelle Funktionen ausgeblendet.
 
 ## Datei-Integrität
@@ -170,13 +186,13 @@ Jede `.py`-, `.js`- und `.yaml`-Datei trägt in der ersten Zeile einen SHA-256-H
 |---|---|
 | `hacs.json` | `97ec25f3c2e05d68414e11002356c19b8053115057f606f1b8005b593b184710` |
 | `custom_components/zha_manager/icons.json` | `3bc4690f3ba400117b2d6e5c33a5dd25eb7f926657fa9b44bc94afcacb2e2b9a` |
-| `custom_components/zha_manager/manifest.json` | `0cf2e740b2ad900f65bf7c2620cf16c3d722fe281e1ec23555bd414af1371419` |
-| `custom_components/zha_manager/strings.json` | `22506c7196e87b6c4e7ca47e33b84b5bf3fedcabdf77490dc98cf258f33eb5ca` |
-| `custom_components/zha_manager/translations/de.json` | `22506c7196e87b6c4e7ca47e33b84b5bf3fedcabdf77490dc98cf258f33eb5ca` |
-| `custom_components/zha_manager/translations/en.json` | `6a6aa95e9903be2474765a862c7042c64f869f567e33fcf46ef0d78f7807c654` |
-| `custom_components/zha_manager/translations/es.json` | `c4191e0cdce8220b952940931c711275c4273221a2c953103cc5d7ddc4cd2158` |
-| `custom_components/zha_manager/translations/fr.json` | `cfaec4a9f870ed1abc9cf5f96bb8447db292e5b82e69979f3862ba5144479da2` |
-| `custom_components/zha_manager/translations/nl.json` | `1490fe6aec1ee1152be902280918fea4c62dc62b3a64d50d58e70ca1136b1b48` |
+| `custom_components/zha_manager/manifest.json` | `d8256cf9459842a08be7f8d5b8593897cdb31e1a44d17ad0a56ff4c3e3a5228a` |
+| `custom_components/zha_manager/strings.json` | `f8c908bf36790cc4734191abe710882709d43b51a1feb647828b8bf3de741283` |
+| `custom_components/zha_manager/translations/de.json` | `f8c908bf36790cc4734191abe710882709d43b51a1feb647828b8bf3de741283` |
+| `custom_components/zha_manager/translations/en.json` | `49a64ffdfd8ba7106b2dfa8ac7beeddabcc0a1301f9a007544997a9af7f10cda` |
+| `custom_components/zha_manager/translations/es.json` | `1d435957f9abb306cbbd99f74987b38bc44404df90d657b1856e7f4dfc8f11ba` |
+| `custom_components/zha_manager/translations/fr.json` | `2e2ad7cb8467398e3fa07cad41e3383945592e16b1926f6ea70a2e356166c39d` |
+| `custom_components/zha_manager/translations/nl.json` | `f60eeed56fe4a567b7b8ebec0616f69b8631e68832e9cfd34fa9a66eb545f77f` |
 
 ## Lizenz
 

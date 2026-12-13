@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 21032e4898f5820affca1d478f15db7d02defacb6fab3af94b15f12d0f22df87
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): b411c356747183c4f5ad4ad646c1461ad1a3524d8f6fb534321b7b95b73132bd
 """Einrichtung, Optionen und Neu-Konfigurieren des ZHA Managers."""
 from __future__ import annotations
 
@@ -22,20 +22,18 @@ from .const import (
     DEFAULT_BATTERY_CRITICAL,
     DEFAULT_BATTERY_LOW,
     DEFAULT_EVENTS,
-    DEFAULT_EXPERIMENTAL,
     DEFAULT_OFFLINE_DELAY,
     DOMAIN,
-    LISTED_FEATURE_KEYS,
+    LINKTREE_URL,
     NAME,
     OPT_BATTERY_CRITICAL,
     OPT_BATTERY_LOW,
     OPT_EVENTS,
-    OPT_EXPERIMENTAL,
-    OPT_EXPERIMENTAL_FEATURES,
     OPT_NC_ENABLED,
     OPT_NC_TYPES,
     OPT_OFFLINE_DELAY,
     VERSION,
+    YOUTUBE_URL,
     ZHA_DOMAIN,
 )
 from .nc_catalog import NC_CATALOG, NC_TYPES
@@ -48,6 +46,10 @@ def _entry_selector(entries: list[ConfigEntry]) -> SelectSelector:
             mode=SelectSelectorMode.DROPDOWN,
         )
     )
+
+
+# Hinweis mit Abo-Link und Linktree (Regelwerk 12, 0.13); URLs nicht in den Übersetzungen.
+_HINT = {"abo_url": YOUTUBE_URL, "linktree_url": LINKTREE_URL}
 
 
 class ZhaManagerConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -70,7 +72,7 @@ class ZhaManagerConfigFlow(ConfigFlow, domain=DOMAIN):
             schema = vol.Schema({})
         else:
             schema = vol.Schema({vol.Required(CONF_ZHA_ENTRY_ID): _entry_selector(zha_entries)})
-        return self.async_show_form(step_id="user", data_schema=schema)
+        return self.async_show_form(step_id="user", data_schema=schema, description_placeholders=_HINT)
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         entry = self._get_reconfigure_entry()
@@ -85,7 +87,7 @@ class ZhaManagerConfigFlow(ConfigFlow, domain=DOMAIN):
         current = entry.data.get(CONF_ZHA_ENTRY_ID)
         default = current if any(e.entry_id == current for e in zha_entries) else zha_entries[0].entry_id
         schema = vol.Schema({vol.Required(CONF_ZHA_ENTRY_ID, default=default): _entry_selector(zha_entries)})
-        return self.async_show_form(step_id="reconfigure", data_schema=schema)
+        return self.async_show_form(step_id="reconfigure", data_schema=schema, description_placeholders=_HINT)
 
     @staticmethod
     @callback
@@ -102,7 +104,7 @@ def _number(minimum: int, maximum: int, unit: str | None = None) -> NumberSelect
 
 
 class ZhaManagerOptionsFlow(OptionsFlow):
-    """Optionen: Schwellen, Ereignisse und (nur bei Hauptschalter an) die experimentellen Funktionen."""
+    """Optionen: Schwellen, Ereignisse und die experimentellen Funktionen (immer aktiv, nur gekennzeichnet)."""
 
     def __init__(self) -> None:
         self._opts: dict[str, Any] = {}
@@ -112,6 +114,7 @@ class ZhaManagerOptionsFlow(OptionsFlow):
         return {
             "version": VERSION,
             "update_info": manager.update_checker.short_text() if manager is not None else "–",
+            **_HINT,
         }
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -129,11 +132,8 @@ class ZhaManagerOptionsFlow(OptionsFlow):
                     OPT_BATTERY_CRITICAL: crit,
                     OPT_OFFLINE_DELAY: int(user_input[OPT_OFFLINE_DELAY]),
                     OPT_EVENTS: bool(user_input[OPT_EVENTS]),
-                    OPT_EXPERIMENTAL: bool(user_input[OPT_EXPERIMENTAL]),
                 }
-                if self._opts[OPT_EXPERIMENTAL]:
-                    return await self.async_step_experimental()
-                return self.async_create_entry(data=self._opts)
+                return await self.async_step_experimental()
 
         def pick(key: str, default: Any) -> Any:
             if user_input is not None and key in user_input:
@@ -150,7 +150,6 @@ class ZhaManagerOptionsFlow(OptionsFlow):
                     0, 3600, "s"
                 ),
                 vol.Required(OPT_EVENTS, default=pick(OPT_EVENTS, DEFAULT_EVENTS)): BooleanSelector(),
-                vol.Required(OPT_EXPERIMENTAL, default=pick(OPT_EXPERIMENTAL, DEFAULT_EXPERIMENTAL)): BooleanSelector(),
             }
         )
         return self.async_show_form(
@@ -163,8 +162,7 @@ class ZhaManagerOptionsFlow(OptionsFlow):
             chosen_types = set(user_input.get(OPT_NC_TYPES, []))
             data = {
                 **opts,
-                OPT_EXPERIMENTAL_FEATURES: [k for k in user_input.get(OPT_EXPERIMENTAL_FEATURES, []) if k in LISTED_FEATURE_KEYS],
-                OPT_NC_ENABLED: bool(user_input.get(OPT_NC_ENABLED, False)),
+                OPT_NC_ENABLED: bool(user_input.get(OPT_NC_ENABLED, True)),
                 OPT_NC_TYPES: {t: t in chosen_types for t in NC_TYPES},
             }
             return self.async_create_entry(data=data)
@@ -175,18 +173,7 @@ class ZhaManagerOptionsFlow(OptionsFlow):
         ]
         schema = vol.Schema(
             {
-                vol.Optional(
-                    OPT_EXPERIMENTAL_FEATURES,
-                    default=[k for k in opts.get(OPT_EXPERIMENTAL_FEATURES, []) if k in LISTED_FEATURE_KEYS],
-                ): SelectSelector(
-                    SelectSelectorConfig(
-                        options=LISTED_FEATURE_KEYS,
-                        multiple=True,
-                        mode=SelectSelectorMode.LIST,
-                        translation_key="experimental_features",
-                    )
-                ),
-                vol.Required(OPT_NC_ENABLED, default=bool(opts.get(OPT_NC_ENABLED, False))): BooleanSelector(),
+                vol.Required(OPT_NC_ENABLED, default=bool(opts.get(OPT_NC_ENABLED, True))): BooleanSelector(),
                 vol.Optional(OPT_NC_TYPES, default=default_types): SelectSelector(
                     SelectSelectorConfig(
                         options=NC_TYPES,

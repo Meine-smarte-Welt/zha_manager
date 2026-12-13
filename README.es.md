@@ -1,5 +1,12 @@
 [🇩🇪 Deutsch](README.md) · [🇬🇧 English](README.en.md) · [🇳🇱 Nederlands](README.nl.md) · [🇫🇷 Français](README.fr.md) · 🇪🇸 Español
 
+[![Suscribirse en YouTube](https://img.shields.io/badge/YouTube-Suscribirse-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1)
+[![Facebook](https://img.shields.io/badge/Facebook-Seguir-1877F2?logo=facebook&logoColor=white)](https://www.facebook.com/meinesmartewelt)
+[![Instagram](https://img.shields.io/badge/Instagram-Seguir-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/meinesmartewelt)
+[![TikTok](https://img.shields.io/badge/TikTok-Seguir-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@meinesmartewelt)
+[![Blog](https://img.shields.io/badge/Blog-Leer-3b6642)](https://meinesmartewelt.de)
+[![Apoyar](https://img.shields.io/badge/Apoyar-Linktree-ed8c2a)](https://meinesmartewelt.de/linktree)
+
 # ZHA Manager
 
 Gestiona los dispositivos Zigbee de ZHA en Home Assistant: una integración con su propia tarjeta Lovelace. Misma estructura que Matter Manager y Zigbee2MQTT Manager.
@@ -8,7 +15,7 @@ Funciones experimentales: [EXPERIMENTELL.md](EXPERIMENTELL.md) (en alemán)
 
 ## Estado de esta versión
 
-**La versión 0.0.1 es la primera versión y todavía no se ha probado con hardware Zigbee real ni con una instalación real de ZHA.** Se probó con Home Assistant 2026.2.3 y una entrada ZHA simulada (25 pruebas automáticas), y la tarjeta con datos de prueba en un entorno de navegador simulado. Consulta «Limitaciones conocidas» y [EXPERIMENTELL.md](EXPERIMENTELL.md) (en alemán).
+**La versión 0.0.2 todavía no se ha probado con hardware Zigbee real ni con una instalación real de ZHA.** Se probó con Home Assistant 2026.2.3 y una entrada ZHA simulada (25 pruebas automáticas), y la tarjeta con datos de prueba en un entorno de navegador simulado. Consulta «Limitaciones conocidas» y [EXPERIMENTELL.md](EXPERIMENTELL.md) (en alemán).
 
 ## Funciones
 
@@ -20,7 +27,7 @@ Funciones básicas (solo lectura, siempre visibles):
 - **Ajustes (engranaje):** versión de la aplicación con aviso de actualización, estado de la conexión, opciones, registro de eventos desde el inicio.
 - **Sensores y eventos** para automatizaciones (ver abajo).
 
-Funciones experimentales (sin probar, **ocultas** por defecto, ver «Funciones experimentales»): renombrar dispositivo, eliminar dispositivo, permitir emparejamiento (permit join), iniciar actualización de firmware / volver a comprobar actualizaciones, detalles de la pasarela (LQI, RSSI, última vez visto, tipo de dispositivo, fuente de alimentación), vista de grupos, conexión con el Notification Center.
+Funciones experimentales (sin probar, pero **siempre activas** y marcadas con la insignia «Experimentell», ver «Funciones experimentales»): renombrar dispositivo, eliminar dispositivo, permitir emparejamiento (permit join), iniciar actualización de firmware / volver a comprobar actualizaciones, detalles de la pasarela (LQI, RSSI, última vez visto, tipo de dispositivo, fuente de alimentación), vista de grupos, conexión con el Notification Center.
 
 ## Requisitos
 
@@ -58,7 +65,7 @@ show_search: true
 read_only: false
 ```
 
-Categorías (cada una se activa/desactiva con `show_<categoría>`): `devices`, `battery`, `updates`, `groups` (solo con la función experimental «Vista de grupos»), `bridge` (engranaje). Otras claves: `title`, `show_title`, `default_tab`, `max_rows`, `zoom`, `show_stats`, `show_search`, `show_filter_bar`, `default_sort`, `show_col_battery`, `show_col_signal`, `show_col_firmware`, `show_col_area`, `read_only`, `show_experimental`, `color_*`. Todo está también en el editor gráfico.
+Categorías (cada una se activa/desactiva con `show_<categoría>`): `devices`, `battery`, `updates`, `groups` (función experimental «Vista de grupos»), `bridge` (engranaje). Otras claves: `title`, `show_title`, `default_tab`, `max_rows`, `zoom`, `show_stats`, `show_search`, `show_filter_bar`, `default_sort`, `show_col_battery`, `show_col_signal`, `show_col_firmware`, `show_col_area`, `read_only`, `show_experimental`, `color_*`. Todo está también en el editor gráfico.
 
 `read_only: true` oculta todos los controles que modifican algo. Las acciones de escritura son solo para administradores de todos modos.
 
@@ -122,25 +129,33 @@ Ajustes → Dispositivos y servicios → ZHA Manager → Configurar:
 | Umbral «batería crítica» | 10 % | Debe ser menor o igual que «baja» (rojo). |
 | Retardo hasta «sin conexión» | 0 s | 0 = de inmediato en cuanto se informa de que el dispositivo no es alcanzable. |
 | Enviar eventos | sí | Activa/desactiva los eventos anteriores. |
-| Mostrar funciones experimentales | no | Interruptor principal, ver la sección siguiente. |
 
 ## Funciones experimentales
 
-- Todo lo que no esté confirmado en hardware real se considera **experimental**: oculto por defecto y silencioso en el backend (sin acciones, eventos ni avisos).
-- Activar: Opciones → «Mostrar funciones experimentales» → en el segundo paso elige funciones individuales (cada una desactivada por defecto). En la tarjeta también: editor → «Experimental» → `show_experimental`.
+- Todo lo que no esté confirmado en hardware real se considera **experimental**. Las funciones experimentales están **siempre activas** y solo **marcadas**: cada función lleva en la tarjeta la insignia «Experimentell», con una marca verde («funciona») y una cruz roja («problema»). No hay interruptor para ocultarlas (hasta 0.0.1 existían el interruptor principal «Mostrar funciones experimentales» y `show_experimental`; los valores guardados se ignoran).
+- Tras dar tu opinión, la insignia de esa función desaparece para la versión actual. En la pestaña del engranaje, «Ajustes» muestra la lista de todas las funciones experimentales y «Dar opinión», «Proponer un deseo» y «Meine smarte Welt».
 - Qué funciones son y qué hay que probar figura en [EXPERIMENTELL.md](EXPERIMENTELL.md) (en alemán).
 
 ### Notification Center
 
-La conexión con el Notification Center (interfaz esquema 1: batería crítica, dispositivo sin conexión, batería baja, actualización disponible, dispositivo añadido, dispositivo eliminado) es **experimental** y no se ha probado con un Notification Center real. Solo envía si el interruptor principal **y** su propio interruptor «Notification Center» están activados (por defecto: desactivado).
+La conexión con el Notification Center (esquema de interfaz 1: tipos de aviso batería crítica, dispositivo sin conexión, batería baja, actualización disponible, dispositivo añadido, dispositivo eliminado) es **experimental** y no se ha probado con un Notification Center real. Está activada por defecto y se puede desactivar en la tarjeta (pestaña del engranaje, «Notification Center») o en las opciones.
 
 ## Seguridad
 
-- Las acciones de escritura (renombrar, eliminar, emparejar, instalar actualizaciones) son solo para administradores y solo funcionan con la función experimental activada.
+- Las acciones de escritura (renombrar, eliminar, emparejar, instalar actualizaciones) son solo para administradores; las funciones correspondientes están marcadas como experimentales.
 - Las acciones arriesgadas requieren dos clics en la tarjeta (sin diálogos del navegador).
 - Las entradas se validan en el backend (longitud, tipo, dispositivos conocidos). El coordinador no se puede eliminar.
 - Todos los textos de la tarjeta se escapan; los colores pasan por una lista permitida.
 - La descarga de diagnóstico no contiene nombres, direcciones, ID ni credenciales. Los enlaces de versión solo se muestran si empiezan por `https://github.com/`.
+
+## Opiniones y privacidad
+
+- Las opiniones van a `https://feedback.meinesmartewelt.de/`. **Solo se envía algo después de tu clic** en «Enviar».
+- La marca verde envía el proyecto, la versión, la clave de la función y la versión de Home Assistant. La ventana muestra antes exactamente estos datos.
+- La cruz roja, «Dar opinión» y «Proponer un deseo» abren la página en una ventana. **La ventana solo carga feedback.meinesmartewelt.de tras un clic.** Allí puedes añadir texto e imágenes.
+- No se envían automáticamente nombres, ID de entidades, direcciones ni registros.
+- Home Assistant recuerda en tus datos de usuario (`frontend/user_data`, clave `zha_manager_feedback`) si ya diste tu opinión sobre una función, solo para la versión actual.
+- Tickets y ayuda: [meinesmartewelt.de/meine-tickets](https://meinesmartewelt.de/meine-tickets).
 
 ## Limitaciones conocidas
 
@@ -153,13 +168,14 @@ La conexión con el Notification Center (interfaz esquema 1: batería crítica, 
 
 ## Solución de problemas
 
-- **La tarjeta no aparece:** recarga el navegador (Ctrl+F5). En modo YAML añade tú mismo el recurso `/zha_manager_files/zha-manager-card.js?v=0.0.1` (tipo «module»).
+- **La tarjeta no aparece:** recarga el navegador (Ctrl+F5). En modo YAML añade tú mismo el recurso `/zha_manager_files/zha-manager-card.js?v=0.0.2` (tipo «module»).
 - **«ZHA no configurado» al configurar:** configura primero la integración ZHA.
 - **Todos los dispositivos sin estado:** ZHA no está cargado; entonces el estado es desconocido, no «sin conexión».
 - **Informar de un error:** adjunta la descarga de diagnóstico (anonimizada) de la integración y abre una incidencia en GitHub.
 
 ## Historial de versiones
 
+- **0.0.2** (2026-12-13): Las funciones experimentales están siempre activas y solo marcadas (insignia «Experimentell», sin interruptores, los valores guardados se ignoran), opinión en la función, «Meine smarte Welt», invitación a suscribirse en la configuración y las opciones, workflow de release. El Notification Center está ahora activado por defecto.
 - **0.0.1** (2026-11-08): Primera versión. Lista de dispositivos, batería, vista de actualizaciones, ajustes, sensores, eventos, cinco idiomas; funciones experimentales ocultas.
 
 ## Integridad de los archivos

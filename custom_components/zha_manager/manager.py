@@ -1,4 +1,4 @@
-# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 7dc4faedcf6e3aa6e738b49fd8c1f51fadb01ce22abbfe580c5f9d4898db8fd3
+# SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): e50000254749b910d93907b5cf3b2f91f52e3b3faef4b1657e8930c77bbce027
 """Manager: Daten, Aktionen und Ereignisse des ZHA Managers.
 
 Grundfunktionen lesen nur aus den Registries und Zuständen von Home Assistant.
@@ -30,7 +30,6 @@ from .const import (
     DEFAULT_BATTERY_CRITICAL,
     DEFAULT_BATTERY_LOW,
     DEFAULT_EVENTS,
-    DEFAULT_EXPERIMENTAL,
     DEFAULT_OFFLINE_DELAY,
     DOMAIN,
     EVENT_BATTERY_LOW,
@@ -42,13 +41,10 @@ from .const import (
     EVENT_UPDATE_AVAILABLE,
     EXPERIMENTAL_FEATURES,
     FLUSH_DELAY,
-    LISTED_FEATURE_KEYS,
     NAME,
     OPT_BATTERY_CRITICAL,
     OPT_BATTERY_LOW,
     OPT_EVENTS,
-    OPT_EXPERIMENTAL,
-    OPT_EXPERIMENTAL_FEATURES,
     OPT_NC_ENABLED,
     OPT_NC_TYPES,
     OPT_OFFLINE_DELAY,
@@ -156,24 +152,20 @@ class ZhaManager:
 
     @property
     def experimental_master(self) -> bool:
-        return bool(self._opt(OPT_EXPERIMENTAL, DEFAULT_EXPERIMENTAL))
+        """Seit 0.0.2 immer wahr: Experimentelles ist aktiv und nur gekennzeichnet."""
+        return True
 
     def feature_enabled(self, key: str) -> bool:
-        """Experimentelle Funktion aktiv? Nur mit Hauptschalter und eigenem Schalter."""
-        if not self.experimental_master:
-            return False
+        """Experimentelle Funktion aktiv? Alle aus der Registry; das Notification Center folgt nc_enabled."""
         feat = next((f for f in EXPERIMENTAL_FEATURES if f["key"] == key), None)
         if feat is None:
             return False
         own = feat.get("own_switch")
         if own:
-            return bool(self._opt(own, False))
-        return key in (self._opt(OPT_EXPERIMENTAL_FEATURES, []) or [])
+            return bool(self._opt(own, True))
+        return True
 
     def experimental_snapshot(self) -> dict[str, Any]:
-        """Ohne Hauptschalter erscheint von den Funktionen nichts."""
-        if not self.experimental_master:
-            return {"master": False, "features": []}
         return {
             "master": True,
             "features": [
@@ -724,7 +716,6 @@ class ZhaManager:
     # ------------------------------------------------------------------
     def snapshot(self) -> dict[str, Any]:
         d = self.data
-        master = self.experimental_master
         return {
             "version": VERSION,
             "entry_id": self.entry.entry_id,
@@ -741,7 +732,7 @@ class ZhaManager:
                 "events_enabled": bool(self._opt(OPT_EVENTS, DEFAULT_EVENTS)),
             },
             "experimental": self.experimental_snapshot(),
-            "nc": self.nc.snapshot() if master else None,
+            "nc": self.nc.snapshot(),
             "permit_until": self._permit_until,
             "server_time": time.time(),
         }
@@ -846,28 +837,10 @@ class ZhaManager:
             raise HomeAssistantError("no_update")
         await self.hass.services.async_call("homeassistant", "update_entity", {"entity_id": ids}, blocking=False)
 
-    async def _act_exp_set_feature(self, data: dict[str, Any]) -> None:
-        if not self.experimental_master:
-            raise HomeAssistantError("experimental_disabled")
-        key = data.get("value")
-        if key not in LISTED_FEATURE_KEYS:
-            raise HomeAssistantError("invalid_value")
-        current = [k for k in (self._opt(OPT_EXPERIMENTAL_FEATURES, []) or []) if k in LISTED_FEATURE_KEYS]
-        if data.get("flag"):
-            if key not in current:
-                current.append(key)
-        else:
-            current = [k for k in current if k != key]
-        self._set_option(**{OPT_EXPERIMENTAL_FEATURES: current})
-
     async def _act_nc_set_master(self, data: dict[str, Any]) -> None:
-        if not self.experimental_master:
-            raise HomeAssistantError("experimental_disabled")
         self._set_option(**{OPT_NC_ENABLED: bool(data.get("flag"))})
 
     async def _act_nc_set_type(self, data: dict[str, Any]) -> None:
-        if not self.experimental_master:
-            raise HomeAssistantError("experimental_disabled")
         type_ = data.get("value")
         if type_ not in NC_TYPES:
             raise HomeAssistantError("invalid_value")

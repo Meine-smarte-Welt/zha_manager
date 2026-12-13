@@ -1,5 +1,12 @@
 [🇩🇪 Deutsch](README.md) · 🇬🇧 English · [🇳🇱 Nederlands](README.nl.md) · [🇫🇷 Français](README.fr.md) · [🇪🇸 Español](README.es.md)
 
+[![Subscribe on YouTube](https://img.shields.io/badge/YouTube-Subscribe-FF0000?logo=youtube&logoColor=white)](https://www.youtube.com/@meinesmartewelt?sub_confirmation=1)
+[![Facebook](https://img.shields.io/badge/Facebook-Follow-1877F2?logo=facebook&logoColor=white)](https://www.facebook.com/meinesmartewelt)
+[![Instagram](https://img.shields.io/badge/Instagram-Follow-E4405F?logo=instagram&logoColor=white)](https://www.instagram.com/meinesmartewelt)
+[![TikTok](https://img.shields.io/badge/TikTok-Follow-000000?logo=tiktok&logoColor=white)](https://www.tiktok.com/@meinesmartewelt)
+[![Blog](https://img.shields.io/badge/Blog-Read-3b6642)](https://meinesmartewelt.de)
+[![Support](https://img.shields.io/badge/Support-Linktree-ed8c2a)](https://meinesmartewelt.de/linktree)
+
 # ZHA Manager
 
 Manage the Zigbee devices of ZHA in Home Assistant – an integration with its own Lovelace card. Same structure as Matter Manager and Zigbee2MQTT Manager.
@@ -8,7 +15,7 @@ Experimental features: [EXPERIMENTELL.md](EXPERIMENTELL.md) (German)
 
 ## Status of this version
 
-**Version 0.0.1 is the first version and has not yet been tested with real Zigbee hardware or a real ZHA installation.** It was tested against Home Assistant 2026.2.3 with a simulated ZHA entry (25 automated tests) and the card with test data in a simulated browser environment. See “Known limitations” and [EXPERIMENTELL.md](EXPERIMENTELL.md) (in German).
+**Version 0.0.2 has not yet been tested with real Zigbee hardware or a real ZHA installation.** It was tested against Home Assistant 2026.2.3 with a simulated ZHA entry (25 automated tests) and the card with test data in a simulated browser environment. See “Known limitations” and [EXPERIMENTELL.md](EXPERIMENTELL.md) (in German).
 
 ## Features
 
@@ -20,7 +27,7 @@ Core features (read-only, always visible):
 - **Settings (cog):** app version with update notice, connection status, options, event log since start.
 - **Sensors and events** for automations (see below).
 
-Experimental features (untested, **hidden** by default, see “Experimental features”): rename device, remove device, permit join, start firmware update / re-check updates, gateway details (LQI, RSSI, last seen, device type, power source), groups view, Notification Center connection.
+Experimental features (untested, but **always active** and marked with the “Experimentell” badge, see “Experimental features”): rename device, remove device, permit join, start firmware update / re-check updates, gateway details (LQI, RSSI, last seen, device type, power source), groups view, Notification Center connection.
 
 ## Requirements
 
@@ -58,7 +65,7 @@ show_search: true
 read_only: false
 ```
 
-Categories (each can be switched on/off with `show_<category>`): `devices`, `battery`, `updates`, `groups` (only with the experimental “Groups view”), `bridge` (cog). Other keys: `title`, `show_title`, `default_tab`, `max_rows`, `zoom`, `show_stats`, `show_search`, `show_filter_bar`, `default_sort`, `show_col_battery`, `show_col_signal`, `show_col_firmware`, `show_col_area`, `read_only`, `show_experimental`, `color_*`. Everything is also available in the visual editor.
+Categories (each can be switched on/off with `show_<category>`): `devices`, `battery`, `updates`, `groups` (experimental “Groups view”), `bridge` (cog). Other keys: `title`, `show_title`, `default_tab`, `max_rows`, `zoom`, `show_stats`, `show_search`, `show_filter_bar`, `default_sort`, `show_col_battery`, `show_col_signal`, `show_col_firmware`, `show_col_area`, `read_only`, `show_experimental`, `color_*`. Everything is also available in the visual editor.
 
 `read_only: true` hides all controls that change something. Write actions are limited to administrators anyway.
 
@@ -122,25 +129,33 @@ Settings → Devices & services → ZHA Manager → Configure:
 | “Battery critical” threshold | 10 % | Must be less than or equal to “low” (red). |
 | Delay until “offline” | 0 s | 0 = immediately once the device is reported unreachable. |
 | Send events | on | Switches the events above on/off. |
-| Show experimental features | off | Master switch, see next section. |
 
 ## Experimental features
 
-- Anything not confirmed on real hardware counts as **experimental**: hidden by default and silent in the backend (no actions, events or notifications).
-- Enable: Options → “Show experimental features” → pick individual features in the second step (each is off by default). In the card also: editor → “Experimental” → `show_experimental`.
+- Anything not confirmed on real hardware counts as **experimental**. Experimental features are **always active** and only **marked**: each feature carries the “Experimentell” badge in the card, with a green check mark (“works”) and a red cross (“problem”). There is no switch to hide them (up to 0.0.1 there was the master switch “Show experimental features” and `show_experimental`; stored values are ignored).
+- After you give feedback, the badge of that feature disappears for the current version. In the cog tab, “Settings” shows the list of all experimental features plus “Give feedback”, “Suggest a wish” and “Meine smarte Welt”.
 - Which features these are and what has to be tested is listed in [EXPERIMENTELL.md](EXPERIMENTELL.md) (German).
 
 ### Notification Center
 
-The Notification Center connection (interface schema 1: battery critical, device offline, battery low, update available, device joined, device left) is **experimental** and not tested against a real Notification Center. It only sends when the master switch **and** its own “Notification Center” switch are on (default: off).
+The Notification Center connection (interface schema 1: message types battery critical, device offline, battery low, update available, device added, device removed) is **experimental** and not tested against a real Notification Center. It is on by default and can be switched off in the card (cog tab, “Notification Center”) or in the options.
 
 ## Security
 
-- Write actions (rename, remove, permit join, install updates) are limited to administrators and only work with the experimental feature switched on.
+- Write actions (rename, remove, permit join, install updates) are limited to administrators; the related features are marked as experimental.
 - Risky actions need two clicks in the card (no browser dialogs).
 - Input is validated in the backend (length, type, known devices). The coordinator cannot be removed.
 - All texts in the card are escaped; color values go through an allowlist.
 - The diagnostics download contains no names, addresses, IDs or credentials. Release links are only shown if they start with `https://github.com/`.
+
+## Feedback and privacy
+
+- Feedback goes to `https://feedback.meinesmartewelt.de/`. Something is sent **only after you click** "Send" or "Submit".
+- The green check mark sends the project, version, feature key and the Home Assistant version. The window shows exactly these details beforehand.
+- The red cross, "Give feedback" and "Suggest a wish" open the page in a window. **The popup only loads feedback.meinesmartewelt.de after a click.** There you can add text and images.
+- No names, entity IDs, addresses or logs are sent automatically.
+- Whether you already gave feedback on a feature is remembered by Home Assistant in your user data (`frontend/user_data`, key `zha_manager_feedback`), for the current version only.
+- Tickets and help: [meinesmartewelt.de/meine-tickets](https://meinesmartewelt.de/meine-tickets).
 
 ## Known limitations
 
@@ -153,13 +168,14 @@ The Notification Center connection (interface schema 1: battery critical, device
 
 ## Troubleshooting
 
-- **Card does not show up:** reload the browser (Ctrl+F5). In YAML mode add the resource `/zha_manager_files/zha-manager-card.js?v=0.0.1` (type “module”) yourself.
+- **Card does not show up:** reload the browser (Ctrl+F5). In YAML mode add the resource `/zha_manager_files/zha-manager-card.js?v=0.0.2` (type “module”) yourself.
 - **“ZHA not set up” during setup:** set up the ZHA integration first.
 - **All devices without status:** ZHA is not loaded; the status is then unknown, not “offline”.
 - **Reporting a bug:** attach the integration’s (anonymized) diagnostics download and open an issue on GitHub.
 
 ## Version history
 
+- **0.0.2** (2026-12-13): Experimental features are always active and only marked (“Experimentell” badge, no switches, stored values are ignored), feedback at the feature, “Meine smarte Welt”, subscribe hint in setup and options, release workflow. The Notification Center is now on by default.
 - **0.0.1** (2026-11-08): First version. Device list, battery, updates view, settings, sensors, events, five languages; experimental features hidden.
 
 ## File integrity

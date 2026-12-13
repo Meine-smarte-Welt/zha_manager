@@ -1,6 +1,6 @@
-// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 37e7b1078e428973e45f277e47203d0774d32b62bf52db7ca077e23e09d26e97
+// SHA256 (Inhalt ab Zeile 2, d.h. dieser Datei ohne diese erste Zeile): 62dd5f11b271d383ab8fc6871c9708bee3b8399a243ec6d79b0382714344ddf2
 /* ZHA Manager – Lovelace-Karte. Anzeige und Verwaltung der Zigbee-Geräte von ZHA. */
-const CARD_VERSION = "0.0.1";
+const CARD_VERSION = "0.0.2";
 const CARD_TAG = "zha-manager-card";
 const EDITOR_TAG = "zha-manager-card-editor";
 const DOMAIN = "zha_manager";
@@ -32,16 +32,348 @@ function sanitizeColor(v) {
   return t && SAFE_COLOR_RE.test(t) ? t : "";
 }
 
-// Experimentelle Funktionen: schlüsselgleich zu EXPERIMENTAL_FEATURES in const.py
-const EXPERIMENTAL = {
-  device_rename: { icon: "mdi:pencil" },
-  device_remove: { icon: "mdi:delete-outline" },
-  permit_join: { icon: "mdi:plus-network" },
-  firmware_update: { icon: "mdi:update" },
-  gateway_details: { icon: "mdi:radar" },
-  groups_view: { icon: "mdi:google-circles-communities" },
-  notification_center: { icon: "mdi:bell-ring-outline", own: true },
+// --- Rückmeldung, experimentelle Funktionen und „Meine smarte Welt“ (seit 1.3.0) ------
+/* Rückmeldeknöpfe für die Karten von „Meine smarte Welt“ – übernommen aus der Vorlage
+   14_Vorlage-Rueckmeldung-Karte.md (Content System 4.6.0), in die Karte eingefügt (ohne export).
+   Ergänzt nach Regelwerk 12, Teil 0.11 und 0.13:
+   - Texte für alle Projektsprachen (nl, fr, es, sr, sr-Latn), Sprach-Tag wird nicht blind gekürzt,
+   - YouTube-Link mit ?sub_confirmation=1 und „Unterstützen“ (Linktree),
+   - Haken: onSent nach erfolgreichem Senden; Kreuz: onSent, wenn die Feedback-Seite nach dem
+     Absenden ein zweites Mal lädt (die Seite läuft ohne Skripte, so wie in FRITZ!Box Netzwerk),
+   - onClosed beim Schließen des Fensters, Liste mit Vermerk „Rückmeldung gegeben“.
+   Gesendet wird nur nach einem Klick auf „Senden“ bzw. „Absenden“; keine Namen, IDs, Adressen. */
+const MSW_ZIEL = 'https://feedback.meinesmartewelt.de/';
+const MSW_TICKETS = 'https://meinesmartewelt.de/meine-tickets';
+const MSW_UNTERSTUETZEN = 'https://meinesmartewelt.de/linktree';
+// Symbole aus Home Assistant (Material Design Icons). Für TikTok gibt es dort keines, deshalb die Note.
+const MSW_KANAELE = [
+  ['YouTube', 'mdi:youtube', 'https://www.youtube.com/@meinesmartewelt?sub_confirmation=1'],
+  ['Facebook', 'mdi:facebook', 'https://www.facebook.com/meinesmartewelt'],
+  ['Instagram', 'mdi:instagram', 'https://www.instagram.com/meinesmartewelt'],
+  ['TikTok', 'mdi:music-note', 'https://www.tiktok.com/@meinesmartewelt'],
+  ['GitHub', 'mdi:github', 'https://github.com/meine-smarte-welt'],
+  ['Blog', 'mdi:web', 'https://meinesmartewelt.de']];
+const MSW_TEXTE = {
+  de: {neu: 'Neu', experimentell: 'Experimentell', ok: 'Funktioniert bei mir', fehler: 'Fehler melden',
+    okTitel: 'Funktion als getestet melden?', fehlerTitel: 'Fehler melden', wunschTitel: 'Dein Wunsch', meldungTitel: 'Deine Rückmeldung',
+    gesendet: 'Das wird an meinesmartewelt.de gesendet:',
+    senden: 'Senden', abbrechen: 'Abbrechen', schliessen: 'Schließen', danke: 'Danke, angekommen.',
+    weg: 'Senden nicht möglich.', formular: 'Im Browser öffnen', rueck: 'Rückmeldung geben', wunsch: 'Wunsch vorschlagen',
+    hilfe: 'Individuelle Hilfe: meine Tickets', folgen: 'Folgen unterstützt meine Arbeit.', unterstuetzen: 'Unterstützen',
+    liste: 'Experimentelle Funktionen', bitte: 'Mit der Maus über „Experimentell“ fahren (am Handy antippen): ✓ funktioniert, ✕ Fehler.',
+    keine: 'Aktuell gibt es keine experimentellen Funktionen.', gegeben: 'Rückmeldung gegeben'},
+  en: {neu: 'New', experimentell: 'Experimental', ok: 'Works for me', fehler: 'Report a problem',
+    okTitel: 'Report this feature as tested?', fehlerTitel: 'What happened?', wunschTitel: 'Your wish', meldungTitel: 'Your feedback',
+    gesendet: 'This will be sent to meinesmartewelt.de:',
+    senden: 'Send', abbrechen: 'Cancel', schliessen: 'Close', danke: 'Thank you, received.',
+    weg: 'Could not send.', formular: 'Open in browser', rueck: 'Give feedback', wunsch: 'Request a feature',
+    hilfe: 'Individual help: my tickets', folgen: 'Following supports my work.', unterstuetzen: 'Support',
+    liste: 'Experimental features', bitte: 'Hover over “Experimental” (tap on a phone): ✓ works, ✕ problem.',
+    keine: 'There are no experimental features at the moment.', gegeben: 'Feedback given'},
+  nl: {neu: 'Nieuw', experimentell: 'Experimenteel', ok: 'Werkt bij mij', fehler: 'Probleem melden',
+    okTitel: 'Functie als getest melden?', fehlerTitel: 'Probleem melden', wunschTitel: 'Jouw wens', meldungTitel: 'Jouw feedback',
+    gesendet: 'Dit wordt naar meinesmartewelt.de gestuurd:',
+    senden: 'Versturen', abbrechen: 'Annuleren', schliessen: 'Sluiten', danke: 'Bedankt, ontvangen.',
+    weg: 'Versturen niet mogelijk.', formular: 'In browser openen', rueck: 'Feedback geven', wunsch: 'Wens voorstellen',
+    hilfe: 'Persoonlijke hulp: mijn tickets', folgen: 'Volgen steunt mijn werk.', unterstuetzen: 'Steunen',
+    liste: 'Experimentele functies', bitte: 'Beweeg de muis over „Experimenteel” (op de telefoon tikken): ✓ werkt, ✕ probleem.',
+    keine: 'Er zijn momenteel geen experimentele functies.', gegeben: 'Feedback gegeven'},
+  fr: {neu: 'Nouveau', experimentell: 'Expérimental', ok: 'Ça marche chez moi', fehler: 'Signaler un problème',
+    okTitel: 'Signaler cette fonction comme testée ?', fehlerTitel: 'Signaler un problème', wunschTitel: 'Ton souhait', meldungTitel: 'Ton retour',
+    gesendet: 'Ceci sera envoyé à meinesmartewelt.de :',
+    senden: 'Envoyer', abbrechen: 'Annuler', schliessen: 'Fermer', danke: 'Merci, bien reçu.',
+    weg: 'Envoi impossible.', formular: 'Ouvrir dans le navigateur', rueck: 'Donner un retour', wunsch: 'Proposer une idée',
+    hilfe: 'Aide individuelle : mes tickets', folgen: 'Me suivre soutient mon travail.', unterstuetzen: 'Soutenir',
+    liste: 'Fonctions expérimentales', bitte: 'Survole « Expérimental » avec la souris (touche sur mobile) : ✓ fonctionne, ✕ problème.',
+    keine: 'Il n’y a actuellement aucune fonction expérimentale.', gegeben: 'Retour envoyé'},
+  es: {neu: 'Nuevo', experimentell: 'Experimental', ok: 'Me funciona', fehler: 'Informar de un problema',
+    okTitel: '¿Marcar esta función como probada?', fehlerTitel: 'Informar de un problema', wunschTitel: 'Tu deseo', meldungTitel: 'Tu opinión',
+    gesendet: 'Esto se enviará a meinesmartewelt.de:',
+    senden: 'Enviar', abbrechen: 'Cancelar', schliessen: 'Cerrar', danke: 'Gracias, recibido.',
+    weg: 'No se pudo enviar.', formular: 'Abrir en el navegador', rueck: 'Dar tu opinión', wunsch: 'Proponer una idea',
+    hilfe: 'Ayuda individual: mis tickets', folgen: 'Seguirme apoya mi trabajo.', unterstuetzen: 'Apoyar',
+    liste: 'Funciones experimentales', bitte: 'Pasa el ratón sobre «Experimental» (en el móvil, tócalo): ✓ funciona, ✕ problema.',
+    keine: 'Actualmente no hay funciones experimentales.', gegeben: 'Opinión enviada'},
+  sr: {neu: 'Ново', experimentell: 'Експериментално', ok: 'Ради код мене', fehler: 'Пријави грешку',
+    okTitel: 'Пријавити функцију као тестирану?', fehlerTitel: 'Пријави грешку', wunschTitel: 'Ваша жеља', meldungTitel: 'Ваше мишљење',
+    gesendet: 'Ово ће бити послато на meinesmartewelt.de:',
+    senden: 'Пошаљи', abbrechen: 'Откажи', schliessen: 'Затвори', danke: 'Хвала, примљено.',
+    weg: 'Слање није могуће.', formular: 'Отвори у прегледачу', rueck: 'Пошаљи мишљење', wunsch: 'Предложи жељу',
+    hilfe: 'Индивидуална помоћ: моји тикети', folgen: 'Праћење подржава мој рад.', unterstuetzen: 'Подржи',
+    liste: 'Експерименталне функције', bitte: 'Пређите мишем преко „Експериментално” (на телефону додирните): ✓ ради, ✕ грешка.',
+    keine: 'Тренутно нема експерименталних функција.', gegeben: 'Мишљење послато'},
+  'sr-Latn': {neu: 'Novo', experimentell: 'Eksperimentalno', ok: 'Radi kod mene', fehler: 'Prijavi grešku',
+    okTitel: 'Prijaviti funkciju kao testiranu?', fehlerTitel: 'Prijavi grešku', wunschTitel: 'Vaša želja', meldungTitel: 'Vaše mišljenje',
+    gesendet: 'Ovo će biti poslato na meinesmartewelt.de:',
+    senden: 'Pošalji', abbrechen: 'Otkaži', schliessen: 'Zatvori', danke: 'Hvala, primljeno.',
+    weg: 'Slanje nije moguće.', formular: 'Otvori u pregledaču', rueck: 'Pošalji mišljenje', wunsch: 'Predloži želju',
+    hilfe: 'Individualna pomoć: moji tiketi', folgen: 'Praćenje podržava moj rad.', unterstuetzen: 'Podrži',
+    liste: 'Eksperimentalne funkcije', bitte: 'Pređite mišem preko „Eksperimentalno” (na telefonu dodirnite): ✓ radi, ✕ greška.',
+    keine: 'Trenutno nema eksperimentalnih funkcija.', gegeben: 'Mišljenje poslato'}};
+// Sprache wie in der Karte: sr-Latn bleibt sr-Latn (nicht blind kürzen), sonst Sprachteil, Rückfall Englisch.
+const mswSprache = hass => {
+  const l = String(hass?.language || '');
+  if (/^sr\b/i.test(l)) return /latn/i.test(l) ? 'sr-Latn' : 'sr';
+  return ['de', 'nl', 'fr', 'es'].find(x => l.startsWith(x)) || 'en';
 };
+const mswText = hass => MSW_TEXTE[mswSprache(hass)];
+
+const MSW_STIL = `
+.msw-marke{display:inline-flex;position:relative;align-items:center;justify-content:center;min-width:96px;min-height:24px;white-space:nowrap}
+.msw-badge{font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;background:#ed8c2a;color:#1a231c}
+.msw-badge.neu{background:#3b6642;color:#fff}
+.msw-knopf{width:24px;height:24px;border-radius:50%;border:1px solid currentColor;background:transparent;cursor:pointer;font-weight:700;line-height:1;padding:0}
+.msw-knopf.ja{color:var(--success-color,#2e7d32);left:calc(50% - 28px)}.msw-knopf.nein{color:var(--error-color,#c62828);left:calc(50% + 4px)}
+.msw-marke>.msw-badge{cursor:pointer}
+.msw-marke>.msw-knopf{position:absolute;top:0;visibility:hidden}
+.msw-marke.offen>.msw-knopf,.msw-marke:has(>:focus-visible)>.msw-knopf{visibility:visible}
+.msw-marke.offen>.msw-badge,.msw-marke:has(>.msw-knopf:focus-visible)>.msw-badge{opacity:0}
+@media (hover:hover) and (pointer:fine){.msw-marke:hover>.msw-knopf{visibility:visible}.msw-marke:hover>.msw-badge{opacity:0;pointer-events:none}}
+.msw-liste{margin-top:12px;border:1px solid var(--divider-color,#ccc);border-radius:8px;padding:8px 12px;flex-basis:100%}
+.msw-liste summary{cursor:pointer;font-weight:700}
+.msw-liste h4{margin:12px 0 2px}
+.msw-zeile{display:flex;align-items:center;gap:8px;padding:4px 0}
+.msw-zeile>span:first-child{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.msw-zeile small{opacity:.6}
+.msw-dialog{border:0;border-radius:12px;padding:20px;width:min(420px,92vw);background:var(--card-background-color,#fff);color:var(--primary-text-color,#212121);white-space:normal;font-weight:400}
+.msw-dialog::backdrop{background:rgba(0,0,0,.5)}
+.msw-fenster{box-sizing:border-box;width:min(660px,96vw);max-width:96vw;padding:12px}
+.msw-fenster iframe{display:block;width:100%;height:min(72vh,820px);border:1px solid var(--divider-color,#ccc);border-radius:8px;background:#fff}
+.msw-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-weight:700}
+.msw-welt{margin-top:12px;border:1px solid var(--divider-color,#ccc);border-radius:8px;padding:8px 12px;flex-basis:100%}
+.msw-welt summary{cursor:pointer;font-weight:700}
+.msw-welt p{margin:8px 0 0}
+.msw-welt a{display:inline-flex;align-items:center;gap:6px}
+.msw-welt ha-icon{--mdc-icon-size:20px}
+.msw-dialog pre{white-space:pre-wrap;font-size:12px;opacity:.8}
+.msw-reihe{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.msw-reihe>button,.msw-reihe>a{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--divider-color,#ccc);background:transparent;color:inherit;cursor:pointer;text-decoration:none}
+.msw-reihe>button.haupt{background:#3b6642;border-color:#3b6642;color:#fff}`;
+
+function mswEl(tag, attrs, ...kinder) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) k.startsWith('on') ? el.addEventListener(k.slice(2), v) : el.setAttribute(k, v);
+  el.append(...kinder.filter(x => x !== null && x !== undefined && x !== false));
+  return el;
+}
+
+const mswUmgebung = hass => hass?.config?.version ? 'Home Assistant ' + hass.config.version : '';
+const mswLink = (ziel, ...inhalt) => mswEl('a', {href: ziel, target: '_blank', rel: 'noopener noreferrer'}, ...inhalt);
+const mswSymbol = name => mswEl('ha-icon', {icon: name, 'aria-hidden': 'true'});
+
+function mswZeigen(huelle, dialog, info) {
+  dialog.addEventListener('cancel', () => setTimeout(() => dialog.remove()));
+  dialog.addEventListener('close', () => info?.onClosed?.());
+  // Klicks und Tasten bleiben im Fenster, damit Akkordeons darunter nicht umschalten.
+  for (const name of ['click', 'keydown']) dialog.addEventListener(name, e => e.stopPropagation());
+  huelle.append(dialog);
+  dialog.showModal();
+}
+
+/* Adresse der Feedback-Seite mit vorausgefüllten Feldern. */
+function mswAdresse(info, art) {
+  const de = String(info.hass?.language || '').startsWith('de');
+  return MSW_ZIEL + '?' + new URLSearchParams({popup: '1', lang: de ? 'de' : 'en', art, projekt: info.projekt,
+    version: info.version || '', funktion: info.funktion || '', umgebung: mswUmgebung(info.hass), quelle: 'karte'});
+}
+
+/* Rotes Kreuz, Rückmeldung und Wunsch: die Seite selbst in einem Fenster. */
+function mswFenster(huelle, info, art) {
+  const t = mswText(info.hass), adresse = mswAdresse(info, art);
+  const dialog = mswEl('dialog', {class: 'msw-dialog msw-fenster', 'aria-label': t[art + 'Titel']});
+  const zu = () => { dialog.close(); dialog.remove(); };
+  dialog.append(
+    mswEl('div', {class: 'msw-kopf'}, mswEl('span', {}, t[art + 'Titel']),
+      mswEl('div', {class: 'msw-reihe', style: 'margin:0'}, mswEl('button', {type: 'button', onclick: zu}, t.schliessen))),
+    mswEl('iframe', {src: adresse, title: t[art + 'Titel'], referrerpolicy: 'no-referrer',
+      sandbox: 'allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox'}),
+    mswEl('div', {class: 'msw-reihe'}, mswLink(adresse, t.formular), mswLink(MSW_TICKETS, t.hilfe)));
+  // 0.11: Erst das Absenden lädt die Seite ein zweites Mal. Abbrechen blendet nichts aus.
+  let ladungen = 0;
+  dialog.querySelector('iframe').addEventListener('load', () => {
+    if (art === 'fehler' && ++ladungen === 2) info.onSent?.(info.funktion);
+  });
+  mswZeigen(huelle, dialog, info);
+}
+
+/* Grüner Haken: kurze Rückfrage, was gesendet wird. */
+function mswBestaetigen(huelle, info) {
+  const t = mswText(info.hass);
+  const daten = {art: 'ok', projekt: info.projekt, version: info.version || '', funktion: info.funktion || '',
+    umgebung: mswUmgebung(info.hass), quelle: 'karte'};
+  const meldung = mswEl('p', {role: 'status'});
+  const dialog = mswEl('dialog', {class: 'msw-dialog'});
+  const zu = () => { dialog.close(); dialog.remove(); };
+  const senden = mswEl('button', {type: 'button', class: 'haupt', onclick: async () => {
+    senden.disabled = true;
+    try {
+      const r = await fetch(MSW_ZIEL, {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({...daten, text: ''}), credentials: 'omit', referrerPolicy: 'no-referrer'});
+      if (!r.ok) throw new Error(String(r.status));
+      info.onSent?.(info.funktion);
+      meldung.textContent = t.danke; senden.remove(); setTimeout(zu, 1500);
+    } catch (e) {
+      senden.disabled = false;
+      meldung.replaceChildren(t.weg + ' ', mswLink(mswAdresse(info, 'ok'), t.formular));
+    }
+  }}, t.senden);
+  const angaben = [daten.projekt, daten.version, daten.funktion, daten.umgebung].filter(Boolean).join('\n');
+  dialog.append(mswEl('h3', {}, t.okTitel), mswEl('p', {}, t.gesendet), mswEl('pre', {}, angaben), meldung,
+    mswEl('div', {class: 'msw-reihe'}, senden, mswEl('button', {type: 'button', onclick: zu}, t.abbrechen)));
+  mswZeigen(huelle, dialog, info);
+}
+
+function mswKnopf(huelle, info, art, klasse, zeichen, titel) {
+  return mswEl('button', {type: 'button', class: klasse, title: titel, 'aria-label': titel,
+    onclick: e => { e.stopPropagation(); e.preventDefault(); (art === 'ok' ? mswBestaetigen : mswFenster)(huelle, info, art); }}, zeichen);
+}
+
+function mswMarke(info) {
+  const t = mswText(info.hass), art = info.art === 'neu' ? 'neu' : 'experimentell';
+  const huelle = mswEl('span', {class: 'msw-marke'}, mswEl('style', {}, MSW_STIL), mswEl('span', {class: 'msw-badge ' + art}, t[art]));
+  huelle.append(mswKnopf(huelle, info, 'ok', 'msw-knopf ja', '✓', t.ok), mswKnopf(huelle, info, 'fehler', 'msw-knopf nein', '✕', t.fehler));
+  mswAufklappen(huelle);
+  return huelle;
+}
+
+/* Antippen und Tastatur: Aus dem Badge werden Haken und Kreuz. Gelauscht wird am ganzen Zeichen, weil manche
+   Handys „hover“ melden und der Klick dann neben dem Badge landet. */
+function mswAufklappen(huelle) {
+  const badge = huelle.querySelector('.msw-badge');
+  badge.setAttribute('role', 'button');
+  badge.setAttribute('tabindex', '0');
+  const auf = e => {
+    if (e.target.closest('.msw-knopf, dialog')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    huelle.getRootNode().querySelectorAll('.msw-marke.offen').forEach(x => x.classList.remove('offen'));
+    huelle.classList.add('offen');
+  };
+  huelle.addEventListener('click', auf);
+  huelle.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') auf(e); });
+  // Nur die Maus schließt beim Verlassen; nach dem Antippen bleiben Haken und Kreuz stehen.
+  huelle.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') huelle.classList.remove('offen'); });
+}
+
+/* Alle experimentellen Funktionen, nach Gruppen, für den Einstellungsbereich. Aufgeklappt.
+   info.gegeben (Set): Funktionen mit Rückmeldung in dieser Version bekommen den Vermerk (0.11). */
+function mswExperimentell(info) {
+  const t = mswText(info.hass), sprache = mswSprache(info.hass);
+  const wort = x => typeof x === 'string' ? x : x ? (x[sprache] || x.en || x.de) : '';
+  const alle = info.funktionen || [];
+  const bereich = mswEl('details', {class: 'msw-liste', open: ''},
+    mswEl('summary', {}, t.liste + ' (' + alle.length + ')'), mswEl('p', {}, alle.length ? t.bitte : t.keine));
+  const gruppen = new Map();
+  for (const f of alle) gruppen.set(wort(f.gruppe), [...(gruppen.get(wort(f.gruppe)) || []), f]);
+  for (const [name, liste] of gruppen) {
+    if (name) bereich.append(mswEl('h4', {}, name));
+    for (const f of liste) bereich.append(mswEl('div', {class: 'msw-zeile', 'data-key': f.key},
+      mswEl('span', {}, wort(f.label) || f.key, f.since ? mswEl('small', {}, ' ' + f.since) : null,
+        info.gegeben?.has(f.key) ? mswEl('small', {class: 'msw-gegeben'}, ' · ' + t.gegeben) : null),
+      mswMarke({...info, art: 'experimentell', funktion: f.key})));
+  }
+  bereich.addEventListener('click', e => e.stopPropagation());
+  return bereich;
+}
+
+/* Bereich „Meine smarte Welt“ für den Einstellungsbereich. */
+function mswKanal(info) {
+  const t = mswText(info.hass);
+  const bereich = mswEl('details', {class: 'msw-welt', open: ''}, mswEl('summary', {}, 'Meine smarte Welt'),
+    mswEl('p', {}, t.folgen),
+    mswEl('div', {class: 'msw-reihe'}, ...MSW_KANAELE.map(([name, symbol, ziel]) => mswLink(ziel, mswSymbol(symbol), name))),
+    mswEl('div', {class: 'msw-reihe'}, mswLink(MSW_TICKETS, mswSymbol('mdi:lifebuoy'), t.hilfe),
+      mswLink(MSW_UNTERSTUETZEN, mswSymbol('mdi:heart-outline'), t.unterstuetzen)));
+  bereich.addEventListener('click', e => e.stopPropagation());
+  return bereich;
+}
+
+function mswEinstellungen(info) {
+  const t = mswText(info.hass);
+  const huelle = mswEl('div', {class: 'msw-reihe'}, mswEl('style', {}, MSW_STIL));
+  huelle.append(mswKnopf(huelle, info, 'meldung', '', t.rueck, t.rueck), mswKnopf(huelle, info, 'wunsch', '', t.wunsch, t.wunsch));
+  if (info.funktionen) huelle.append(mswExperimentell(info));
+  huelle.append(mswKanal(info));
+  return huelle;
+}
+
+/* Anbindung an eine Karte. Die Karte setzt Plätze in ihr HTML:
+     <span class="msw-slot" data-msw="schluessel" data-msw-ort="ort"></span>   (Badge einer Funktion, nur bei Registry-Schlüsseln)
+     <div class="msw-slot" data-msw-ort="einstellungen"></div>                  (Rückmeldung, Wunsch, Liste, Meine smarte Welt)
+   und ruft nach jedem Zeichnen fuellen(wurzel) auf. cfg: {projekt, version, funktionen, neuZeichnen}. */
+function mswAnbindung(karte, cfg) {
+  const key = cfg.projekt + '_feedback';
+  const st = {els: new Map(), sig: '', shown: new Set(), pending: new Set(), loaded: false};
+  const info = extra => ({projekt: cfg.projekt, version: cfg.version, hass: karte._hass,
+    onSent: k => gesendet(k), onClosed: () => geschlossen(), ...extra});
+  const lesen = () => karte._hass?.callWS
+    ? karte._hass.callWS({type: 'frontend/get_user_data', key}).then(r => {
+        const v = r && r.value;
+        return v && v.version === cfg.version && Array.isArray(v.keys) ? v.keys.filter(k => typeof k === 'string') : [];
+      })
+    : Promise.resolve([]);
+  const gesendet = k => {
+    if (!k) return;
+    st.pending.add(k);
+    lesen().catch(() => []).then(keys => {
+      const alle = new Set([...keys, ...st.shown, ...st.pending]);
+      return karte._hass.callWS({type: 'frontend/set_user_data', key, value: {version: cfg.version, keys: [...alle]}});
+    }).catch(() => {});
+  };
+  // Erst nach dem Schließen des Fensters ausblenden (sonst verschwände das offene Fenster mit).
+  const geschlossen = () => {
+    st.pending.forEach(k => st.shown.add(k));
+    const neu = st.pending.size > 0;
+    st.pending.clear();
+    if (neu) setTimeout(() => cfg.neuZeichnen && cfg.neuZeichnen());
+  };
+  const bekannt = k => (cfg.funktionen || []).some(f => f.key === k);
+  return {
+    // Zeile mit Badge „Experimentell“; leer, wenn die Funktion nicht (mehr) experimentell ist oder schon eine Rückmeldung hat (0.11).
+    zeile(k, ort = '') {
+      if (!bekannt(k) || st.shown.has(k)) return '';
+      return `<span class="msw-slot" style="display:contents" data-msw="${k}" data-msw-ort="${ort}"></span>`;
+    },
+    einstellungen() { return '<div class="msw-slot" style="display:contents" data-msw-ort="einstellungen"></div>'; },
+    laden() {
+      if (st.loaded || !karte._hass?.callWS) return;
+      st.loaded = true;
+      lesen().then(keys => { if (keys.length) { keys.forEach(k => st.shown.add(k)); cfg.neuZeichnen && cfg.neuZeichnen(); } }).catch(() => {});
+    },
+    fuellen(wurzel) {
+      if (!wurzel || !karte._hass) return;
+      const sig = mswSprache(karte._hass) + '|' + [...st.shown].sort().join(',');
+      if (sig !== st.sig) {
+        for (const [id, el] of st.els) if (!el.querySelector('dialog[open]')) st.els.delete(id);
+        st.sig = sig;
+      }
+      wurzel.querySelectorAll('.msw-slot').forEach(slot => {
+        const k = slot.dataset.msw || '';
+        const id = (slot.dataset.mswOrt || '') + '|' + k;
+        let el = st.els.get(id);
+        if (!el) {
+          el = k ? mswMarke(info({art: 'experimentell', funktion: k}))
+                 : mswEinstellungen(info({funktionen: cfg.funktionen || [], gegeben: new Set(st.shown)}));
+          st.els.set(id, el);
+        }
+        if (slot.firstChild !== el || slot.childNodes.length !== 1) slot.replaceChildren(el);
+      });
+    },
+  };
+}
+
+// Experimentelle Funktionen: schlüsselgleich zu EXPERIMENTAL_FEATURES in const.py und EXPERIMENTELL.md.
+// Immer aktiv, nur gekennzeichnet (Regelwerk 12, Teil 0.4/0.5).
+const MSW_PROJEKT = "zha_manager";
+const EXPERIMENTAL = [
+  { key: "device_rename", since: "0.0.1", icon: "mdi:pencil", gruppe: { de: "Geräte", en: "Devices", nl: "Apparaten" }, label: { de: "Geräte umbenennen", en: "Rename devices", nl: "Apparaten hernoemen" } },
+  { key: "device_remove", since: "0.0.1", icon: "mdi:delete-outline", gruppe: { de: "Geräte", en: "Devices", nl: "Apparaten" }, label: { de: "Geräte entfernen", en: "Remove devices", nl: "Apparaten verwijderen" } },
+  { key: "permit_join", since: "0.0.1", icon: "mdi:plus-network", gruppe: { de: "Netzwerk", en: "Network", nl: "Netwerk" }, label: { de: "Neue Geräte anlernen (Pairing)", en: "Pair new devices", nl: "Nieuwe apparaten koppelen" } },
+  { key: "firmware_update", since: "0.0.1", icon: "mdi:update", gruppe: { de: "Geräte", en: "Devices", nl: "Apparaten" }, label: { de: "Firmware-Updates suchen und installieren", en: "Check and install firmware updates", nl: "Firmware-updates zoeken en installeren" } },
+  { key: "gateway_details", since: "0.0.1", icon: "mdi:radar", gruppe: { de: "Netzwerk", en: "Network", nl: "Netwerk" }, label: { de: "Zusatzdaten aus ZHA (Signal, zuletzt gesehen, Gerätetyp)", en: "Extra data from ZHA (signal, last seen, device type)", nl: "Extra gegevens uit ZHA (signaal, laatst gezien, apparaattype)" } },
+  { key: "groups_view", since: "0.0.1", icon: "mdi:google-circles-communities", gruppe: { de: "Netzwerk", en: "Network", nl: "Netwerk" }, label: { de: "Gruppen anzeigen", en: "Show groups", nl: "Groepen tonen" } },
+  { key: "notification_center", since: "0.0.1", icon: "mdi:bell-ring-outline", gruppe: { de: "Meldungen", en: "Messages", nl: "Meldingen" }, label: { de: "Meldungen an das Notification Center", en: "Messages to the Notification Center", nl: "Meldingen naar het Notification Center" } },
+];
 
 const DEFAULTS = {
   title: "ZHA Manager",
@@ -63,7 +395,6 @@ const DEFAULTS = {
   show_col_firmware: true,
   show_col_area: true,
   read_only: false,
-  show_experimental: false,
 };
 
 const I18N = {
@@ -144,7 +475,6 @@ const I18N = {
     "acc_pairing": "Neue Geräte anlernen",
     "acc_options": "Optionen",
     "acc_nc": "Notification Center",
-    "acc_exp": "Experimentelle Funktionen",
     "acc_maint": "Wartung",
     "acc_events": "Ereignisse",
     "app_integration": "Integration",
@@ -183,13 +513,6 @@ const I18N = {
     "sev_warning": "Warnung",
     "sev_info": "Info",
     "sev_ok": "In Ordnung",
-    "exp_hint": "Diese Funktionen sind ungeprüft. Sie verändern Geräte oder lesen interne ZHA-Daten. Nutze sie mit Vorsicht.",
-    "exp_device_rename": "Geräte umbenennen",
-    "exp_device_remove": "Geräte entfernen",
-    "exp_permit_join": "Neue Geräte anlernen (Pairing)",
-    "exp_firmware_update": "Firmware-Updates suchen und installieren",
-    "exp_gateway_details": "Zusatzdaten aus ZHA (Signal, zuletzt gesehen, Gerätetyp)",
-    "exp_groups_view": "Gruppen anzeigen",
     "maint_refresh": "Neu einlesen",
     "maint_check_fw": "Firmware-Updates suchen",
     "maint_admin": "Wartung ist nur für Administratoren verfügbar.",
@@ -288,7 +611,6 @@ const I18N = {
     "acc_pairing": "Add new devices",
     "acc_options": "Options",
     "acc_nc": "Notification Center",
-    "acc_exp": "Experimental features",
     "acc_maint": "Maintenance",
     "acc_events": "Events",
     "app_integration": "Integration",
@@ -327,13 +649,6 @@ const I18N = {
     "sev_warning": "Warning",
     "sev_info": "Info",
     "sev_ok": "OK",
-    "exp_hint": "These features are untested. They change devices or read internal ZHA data. Use them with care.",
-    "exp_device_rename": "Rename devices",
-    "exp_device_remove": "Remove devices",
-    "exp_permit_join": "Pair new devices",
-    "exp_firmware_update": "Check and install firmware updates",
-    "exp_gateway_details": "Extra data from ZHA (signal, last seen, device type)",
-    "exp_groups_view": "Show groups",
     "maint_refresh": "Reload data",
     "maint_check_fw": "Check firmware updates",
     "maint_admin": "Maintenance is only available to administrators.",
@@ -432,7 +747,6 @@ const I18N = {
     "acc_pairing": "Nieuwe apparaten koppelen",
     "acc_options": "Opties",
     "acc_nc": "Notification Center",
-    "acc_exp": "Experimentele functies",
     "acc_maint": "Onderhoud",
     "acc_events": "Gebeurtenissen",
     "app_integration": "Integratie",
@@ -471,13 +785,6 @@ const I18N = {
     "sev_warning": "Waarschuwing",
     "sev_info": "Info",
     "sev_ok": "In orde",
-    "exp_hint": "Deze functies zijn niet getest. Ze wijzigen apparaten of lezen interne ZHA-gegevens. Gebruik ze voorzichtig.",
-    "exp_device_rename": "Apparaten hernoemen",
-    "exp_device_remove": "Apparaten verwijderen",
-    "exp_permit_join": "Nieuwe apparaten koppelen",
-    "exp_firmware_update": "Firmware-updates zoeken en installeren",
-    "exp_gateway_details": "Extra gegevens uit ZHA (signaal, laatst gezien, apparaattype)",
-    "exp_groups_view": "Groepen tonen",
     "maint_refresh": "Opnieuw inlezen",
     "maint_check_fw": "Firmware-updates zoeken",
     "maint_admin": "Onderhoud is alleen beschikbaar voor beheerders.",
@@ -576,7 +883,6 @@ const I18N = {
     "acc_pairing": "Ajouter de nouveaux appareils",
     "acc_options": "Options",
     "acc_nc": "Notification Center",
-    "acc_exp": "Fonctions expérimentales",
     "acc_maint": "Maintenance",
     "acc_events": "Événements",
     "app_integration": "Intégration",
@@ -615,13 +921,6 @@ const I18N = {
     "sev_warning": "Avertissement",
     "sev_info": "Info",
     "sev_ok": "OK",
-    "exp_hint": "Ces fonctions ne sont pas testées. Elles modifient des appareils ou lisent des données internes de ZHA. Utilise-les avec prudence.",
-    "exp_device_rename": "Renommer les appareils",
-    "exp_device_remove": "Supprimer des appareils",
-    "exp_permit_join": "Appairer de nouveaux appareils",
-    "exp_firmware_update": "Rechercher et installer les mises à jour du firmware",
-    "exp_gateway_details": "Données supplémentaires de ZHA (signal, dernière activité, type d'appareil)",
-    "exp_groups_view": "Afficher les groupes",
     "maint_refresh": "Relire les données",
     "maint_check_fw": "Rechercher les mises à jour du firmware",
     "maint_admin": "La maintenance est réservée aux administrateurs.",
@@ -720,7 +1019,6 @@ const I18N = {
     "acc_pairing": "Añadir dispositivos nuevos",
     "acc_options": "Opciones",
     "acc_nc": "Notification Center",
-    "acc_exp": "Funciones experimentales",
     "acc_maint": "Mantenimiento",
     "acc_events": "Eventos",
     "app_integration": "Integración",
@@ -759,13 +1057,6 @@ const I18N = {
     "sev_warning": "Advertencia",
     "sev_info": "Info",
     "sev_ok": "Correcto",
-    "exp_hint": "Estas funciones no están probadas. Modifican dispositivos o leen datos internos de ZHA. Úsalas con cuidado.",
-    "exp_device_rename": "Renombrar dispositivos",
-    "exp_device_remove": "Eliminar dispositivos",
-    "exp_permit_join": "Emparejar dispositivos nuevos",
-    "exp_firmware_update": "Buscar e instalar actualizaciones de firmware",
-    "exp_gateway_details": "Datos adicionales de ZHA (señal, visto por última vez, tipo de dispositivo)",
-    "exp_groups_view": "Mostrar grupos",
     "maint_refresh": "Releer datos",
     "maint_check_fw": "Buscar actualizaciones de firmware",
     "maint_admin": "El mantenimiento solo está disponible para administradores.",
@@ -898,6 +1189,10 @@ class ZhaManagerCard extends HTMLElement {
     this._subscribing = false;
     this._offset = 0;
     this._lastHtml = "";
+    this._msw = mswAnbindung(this, {
+      projekt: MSW_PROJEKT, version: CARD_VERSION, funktionen: EXPERIMENTAL,
+      neuZeichnen: () => { this._lastHtml = ""; this._render(); },
+    });
     this._timers = {};
     this._s = {
       tab: null, filter: "all", search: "", sort: null, open: {}, limit: null, popup: null,
@@ -945,6 +1240,7 @@ class ZhaManagerCard extends HTMLElement {
     const first = !this._hass;
     const langChanged = this._hass && this._hass.language !== hass.language;
     this._hass = hass;
+    this._msw.laden();
     if (first) this._subscribe();
     if (langChanged) this._render();
     else if (first) this._render();
@@ -1069,13 +1365,10 @@ class ZhaManagerCard extends HTMLElement {
   _admin() {
     return !this._cfg.read_only && !(this._hass && this._hass.user && this._hass.user.is_admin === false);
   }
-  _expOn() {
-    const ex = this._data && this._data.experimental;
-    return !!(this._cfg.show_experimental && ex && ex.master);
-  }
   _feat(key) {
-    if (!this._expOn()) return false;
-    const f = this._data.experimental.features.find((x) => x.key === key);
+    // Experimentelles ist immer aktiv; nur das Notification Center folgt seiner eigenen Einstellung.
+    const ex = this._data && this._data.experimental;
+    const f = ex && ex.features.find((x) => x.key === key);
     return !!(f && f.enabled);
   }
   _can(key) {
@@ -1139,7 +1432,7 @@ class ZhaManagerCard extends HTMLElement {
     const open = this._s.open[k] !== undefined ? this._s.open[k] : !!o.open;
     return `<details class="settings-accordion ${o.cls || ""}" data-k="${esc(k)}" ${open ? "open" : ""}>
       <summary class="settings-accordion-summary"><ha-icon icon="${icon}"></ha-icon><span class="grow">${esc(title)}</span>${o.meta ? `<span class="meta">${o.meta}</span>` : ""}</summary>
-      <div class="settings-accordion-body">${body}</div></details>`;
+      <div class="settings-accordion-body">${o.badge ? this._msw.zeile(o.badge, "x") : ""}${body}</div></details>`;
   }
   _line(k, v) {
     return `<div class="settings-line"><span class="k">${esc(k)}</span><span class="v">${v}</span></div>`;
@@ -1153,10 +1446,6 @@ class ZhaManagerCard extends HTMLElement {
   _sw(change, key, checked, disabled) {
     return `<label class="sw"><input type="checkbox" data-change="${change}" data-key="${esc(key)}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""}><span></span></label>`;
   }
-  _expBadge() {
-    return `<span class="badge exp">${esc(this._t("badge_exp"))}</span>`;
-  }
-
   _banners() {
     const d = this._data;
     const out = [];
@@ -1271,8 +1560,9 @@ class ZhaManagerCard extends HTMLElement {
 
   _groups() {
     const g = this._data.groups;
-    if (!g || !g.length) return `<div class="empty">${esc(this._t("grp_none"))}</div>`;
-    return g
+    const bd = this._msw.zeile("groups_view", "x");
+    if (!g || !g.length) return `${bd}<div class="empty">${esc(this._t("grp_none"))}</div>`;
+    return bd + g
       .map((grp) =>
         this._acc(`g:${grp.id}`, "mdi:google-circles-communities", grp.name, grp.members.map((m) => this._line(m.name, esc(m.endpoint != null ? `EP ${m.endpoint}` : ""))).join("") || `<div class="hint">${esc(this._t("grp_empty"))}</div>`, {
           meta: esc(this._t("grp_members", { n: grp.members.length })),
@@ -1322,7 +1612,7 @@ class ZhaManagerCard extends HTMLElement {
       h += this._acc(
         "pair", "mdi:plus-network", this._t("acc_pairing"),
         `<div class="inline"><select class="field" data-fk="permit_dur" data-change="permit_dur">${durs}</select>${this._btn("primary", "permit", this._t("pair_start"), this._s.busy.permit_join ? "disabled" : "")}</div><div class="hint">${esc(this._t("pair_hint"))}</div>`,
-        { meta: this._expBadge() },
+        { badge: "permit_join" },
       );
     }
 
@@ -1334,7 +1624,7 @@ class ZhaManagerCard extends HTMLElement {
     );
 
     // 5. Notification Center (experimentell)
-    if (this._expOn() && d.nc) {
+    if (d.nc) {
       const nc = d.nc;
       const sev = { critical: "var(--zm-err)", warning: "var(--zm-warn)", info: "var(--zm-info)", ok: "var(--zm-ok)" };
       const lang = this._lang.split("-")[0];
@@ -1346,17 +1636,8 @@ class ZhaManagerCard extends HTMLElement {
         `<div class="note" style="--c:${nc.available ? "var(--zm-ok)" : "var(--zm-info)"}">${esc(this._t(nc.available ? "nc_found" : "nc_missing"))}</div>
          <div class="switchrow"><span class="grow"><b>${esc(this._t("nc_master"))}</b></span>${admin ? this._sw("nc_master", "master", this._feat("notification_center"), false) : `<span class="pill">${esc(this._t(this._feat("notification_center") ? "on" : "off"))}</span>`}</div>
          ${rows}`,
-        { meta: this._expBadge() },
+        { badge: "notification_center" },
       );
-    }
-
-    // 6. Experimentell
-    if (this._expOn()) {
-      const feats = d.experimental.features.filter((f) => !f.own_switch);
-      const lines = feats
-        .map((f) => `<div class="switchrow"><ha-icon icon="${esc((EXPERIMENTAL[f.key] || {}).icon || "mdi:flask")}"></ha-icon><span class="grow">${esc(this._t(`exp_${f.key}`))}</span>${admin ? this._sw("exp", f.key, f.enabled, false) : `<span class="pill">${esc(this._t(f.enabled ? "on" : "off"))}</span>`}</div>`)
-        .join("");
-      h += this._acc("exp", "mdi:flask-outline", this._t("acc_exp"), `<div class="note" style="--c:var(--zm-warn)">${esc(this._t("exp_hint"))}</div>${lines}`, { meta: this._expBadge() });
     }
 
     // 7. Wartung
@@ -1369,6 +1650,7 @@ class ZhaManagerCard extends HTMLElement {
       ? d.events.map((e) => `<div class="ev"><span class="t">${esc(this._ago(e.t))}</span><span>${esc(this._t(`ev_${e.type}`))}: ${esc(e.name)}</span></div>`).join("")
       : `<div class="hint">${esc(this._t("ev_none"))}</div>`;
     h += this._acc("events", "mdi:history", this._t("acc_events"), ev, { meta: esc(d.events.length) });
+    h += this._msw.einstellungen();
     return h;
   }
 
@@ -1399,7 +1681,7 @@ class ZhaManagerCard extends HTMLElement {
       h += this._acc(
         "p:rename", "mdi:pencil", this._t("pop_rename"),
         `<div class="inline"><input class="field" data-fk="rename" data-change="rename" maxlength="80" value="${esc(val)}" placeholder="${esc(this._t("rename_ph"))}">${this._btn("primary", "rename", this._t("btn_save"), this._s.busy[`rename:${d.ieee}`] ? "disabled" : "")}</div><div class="hint">${esc(this._t("rename_hint"))}</div>`,
-        { meta: this._expBadge() },
+        { badge: "device_rename" },
       );
     }
 
@@ -1409,7 +1691,7 @@ class ZhaManagerCard extends HTMLElement {
       if (u.in_progress) fw += `<div class="note" style="--c:var(--zm-banner)">${esc(this._t("fw_in_progress", { pct: u.percentage != null ? Math.round(u.percentage) : "…" }))}</div>`;
       if (u.available && !u.in_progress && this._can("firmware_update"))
         fw += `<div class="btns">${this._btn("primary", "install", this._t("btn_install"), this._s.busy[`install:${d.ieee}`] ? "disabled" : "")}</div>`;
-      h += this._acc("p:fw", "mdi:update", this._t("pop_firmware"), fw, { cls: u.available ? "update" : "", meta: u.available ? esc(`↑ ${u.latest || ""}`) : "" });
+      h += this._acc("p:fw", "mdi:update", this._t("pop_firmware"), fw, { cls: u.available ? "update" : "", meta: u.available ? esc(`↑ ${u.latest || ""}`) : "", badge: "firmware_update" });
     }
 
     if (this._admin()) {
@@ -1427,7 +1709,7 @@ class ZhaManagerCard extends HTMLElement {
       const body = d.coordinator
         ? `<div class="hint">${esc(this._t("remove_coord"))}</div>`
         : `<div class="hint">${esc(this._t("remove_hint"))}</div><div class="btns">${this._btn(`danger ${armed ? "primary" : ""}`, "remove", this._t(armed ? "btn_remove_confirm" : "btn_remove"), this._s.busy[`remove:${d.ieee}`] ? "disabled" : "")}</div>`;
-      h += this._acc("p:remove", "mdi:delete-outline", this._t("pop_remove"), body, { cls: "danger", meta: this._expBadge() });
+      h += this._acc("p:remove", "mdi:delete-outline", this._t("pop_remove"), body, { cls: "danger", badge: "device_remove" });
     }
 
     return `<div class="popup-backdrop" data-act="backdrop"><div class="popup" role="dialog" aria-modal="true">
@@ -1466,6 +1748,7 @@ class ZhaManagerCard extends HTMLElement {
     const pb = root.querySelector(".popup-body");
     const pscroll = pb ? pb.scrollTop : 0;
     root.innerHTML = html;
+    this._msw.fuellen(root);
     this._lastHtml = html;
     if (fk) {
       const n = root.querySelector(`[data-fk="${fk}"]`);
@@ -1608,7 +1891,6 @@ class ZhaManagerCard extends HTMLElement {
       this._s.sort = t.value;
       this._render();
     } else if (kind === "permit_dur") this._s.permitDur = Number(t.value) || 60;
-    else if (kind === "exp") this._call("exp_set_feature", { value: t.dataset.key, flag: t.checked }, `exp:${t.dataset.key}`);
     else if (kind === "nc_master") this._call("nc_set_master", { flag: t.checked }, "nc_master");
     else if (kind === "nc_type") this._call("nc_set_type", { value: t.dataset.key, flag: t.checked }, `nc:${t.dataset.key}`);
   }
@@ -1643,11 +1925,9 @@ const EDITOR_LABELS = {
   show_col_firmware: "Spalte Firmware",
   show_col_area: "Bereich in der Zweitzeile",
   read_only: "Nur lesen (keine Bedienelemente zum Ändern)",
-  show_experimental: "Experimentelle Funktionen anzeigen",
 };
 const EDITOR_HELPERS = {
   entry_id: "Nur nötig, wenn mehrere ZHA-Manager-Einträge existieren.",
-  show_experimental: "Zeigt ungeprüfte Funktionen nur, wenn sie auch in den Optionen der Integration eingeschaltet sind.",
   read_only: "Blendet alle Bedienelemente zum Ändern aus.",
 };
 const EDITOR_COLOR_LABELS = {
@@ -1690,7 +1970,7 @@ class ZhaManagerCardEditor extends HTMLElement {
   }
 
   _visibleTabs() {
-    return TAB_ORDER.filter((k) => (k === "groups" ? !!this._cfg.show_experimental : true));
+    return TAB_ORDER.slice();
   }
 
   _schema() {
@@ -1699,7 +1979,7 @@ class ZhaManagerCardEditor extends HTMLElement {
     const multi = this._info && this._info.entries && this._info.entries.length > 1;
     const bool = (name) => ({ name, selector: { boolean: {} } });
     const cats = [bool("show_devices"), bool("show_battery"), bool("show_updates")];
-    if (this._cfg.show_experimental) cats.push(bool("show_groups"));
+    cats.push(bool("show_groups"));
     cats.push(bool("show_bridge"), { name: "default_tab", selector: { select: { options: tabOptions, mode: "dropdown" } } });
     const schema = [{ name: "title", selector: { text: {} } }, bool("show_title")];
     if (multi) schema.push({ name: "entry_id", selector: { select: { options: this._info.entries.map((e) => ({ value: e.entry_id, label: e.title })), mode: "dropdown" } } });
@@ -1717,7 +1997,6 @@ class ZhaManagerCardEditor extends HTMLElement {
       },
       { type: "expandable", name: "", title: "Bearbeiten", flatten: true, schema: [bool("read_only")] },
     );
-    if (this._info && this._info.experimental_count > 0) schema.push({ type: "expandable", name: "", title: "Experimentell", flatten: true, schema: [bool("show_experimental")] });
     return schema;
   }
 
